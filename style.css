@@ -260,3 +260,6 @@ dialog form label.mi input { width: 18px; height: 18px; min-height: 0; flex: non
 .tb.okay { background: var(--green); border-color: var(--green); color: #fff }
 @keyframes flash { from { background: light-dark(#bfe6c9, #2d6b42) } }
 .link.flash { animation: flash 1.2s ease-out }
+.shl > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line) }
+.shl span { flex: 1 1 160px; font-weight: 600; overflow-wrap: anywhere }
+@media (max-width: 560px) { .shl span { flex-basis: 100% } }

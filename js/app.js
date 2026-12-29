@@ -944,13 +944,38 @@ function importDialog(text = '', add = false) {
   });
 }
 
+// A set list: one short row per piece, below that one link for everything.
+function shareSet() {
+  const full = q => embedded ? q.slice(1) : BASE.href + q, whole = full(currentQuery()), kind = embedded ? L('Baque-Code', 'Baque code') : 'Baque';
+  const rows = plan.items.map((x, i) => ({ x, i })).filter(({ x }) => !x.trans);
+  dialog(`<h2>${L('Auftritt teilen', 'Share this set')}</h2>
+    <h3>${L('Einzelne Stücke', 'Single pieces')}</h3><p>${L('Tippe an, für welche Seite du den Link kopieren willst.', 'Choose which site to copy the link for.')}</p>
+    <div class="shl">${rows.map(({ i }) => `<div><span>${numberOf(i)}. ${esc(nameAt(i))}</span><button class="tb line" data-one="${i}" data-c="own" aria-label="${esc(nameAt(i))}: ${kind}">${icon('copy')}${kind}</button><button class="tb line" data-one="${i}" data-c="banana" aria-label="${esc(nameAt(i))}: Banana Drum">${icon('copy')}Banana Drum</button></div>`).join('')}</div>
+    <h3>${L('Ganzer Auftritt', 'Whole set')}</h3><p>${L('Ein Link mit allen Stücken und Übergängen. Er öffnet sich nur in Baque.', 'One link with all pieces and transitions. It opens in Baque only.')}</p>
+    <div class="acts"><button class="tb fill" data-c="all">${icon('copy')}${embedded ? L('Code kopieren', 'Copy code') : L('Link kopieren', 'Copy link')}</button>${navigator.share && !embedded ? `<button class="tb line" data-sh>${icon('share')}${L('Senden', 'Send')}</button>` : ''}</div>
+    <div class="link" id="l-any" hidden></div>
+    <h3>${L('Als Datei', 'As a file')}</h3><div class="acts">${fileButtons()}</div>`, d => {
+    d.onclick = async e => {
+      const c = e.target.closest('[data-c]'), f = e.target.closest('[data-f]'), box = d.querySelector('#l-any');
+      if (c) {
+        const one = c.dataset.one && plan.items[c.dataset.one].song, link = !one ? whole : c.dataset.c === 'own' ? full(ownQuery(one)) : bananaLink(one), ok = await copyText(link);
+        copied(c, ok); box.hidden = ok;
+        if (!ok) { box.textContent = link; getSelection().selectAllChildren(box); }
+        toast(!ok ? L('Kopieren wurde blockiert. Der Link ist markiert, kopiere ihn von Hand.', 'Copying was blocked. The link is selected, copy it by hand.') : one ? L(`Link zu „${nameAt(+c.dataset.one)}“ kopiert`, `Link to “${nameAt(+c.dataset.one)}” copied`) : L('Link zum ganzen Auftritt kopiert', 'Link to the whole set copied'));
+      }
+      if (e.target.closest('[data-sh]')) navigator.share({ url: whole, title: plan.title || L('Auftritt', 'Set') }).catch(() => {});
+      if (f) exportDialog(f.dataset.f);
+    };
+  });
+}
 function shareDialog() {
-  const q = currentQuery(), ext = [...new Map(plan.items.flatMap(i => extTracks(i.song)).map(t => [t.inst, t])).values()], own = embedded ? q.slice(1) : BASE.href + q;
-  const banana = many() ? plan.items.map((i, k) => `${nameAt(k)}\n${bananaLink(i.song)}`).join('\n\n') : bananaLink(song);
-  const part = (h, p, link, k) => `<h3>${h}</h3><p>${p}</p><div class="link" id="l-${k}">${esc(link)}</div><div class="acts"><button class="tb fill" data-c="${k}">${icon('copy')}${L('Kopieren', 'Copy')}</button>${navigator.share && !embedded ? `<button class="tb line" data-sh="${k}">${icon('share')}${L('Senden', 'Send')}</button>` : ''}${k === 'banana' && !many() ? `<a class="tb line" href="${esc(link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${L('In Banana Drum öffnen', 'Open in Banana Drum')}</a>` : ''}</div>`;
-  const a = part('Banana Drum', (many() ? L('Ein Link pro Stück, weil Banana Drum keine Auftrittspläne kennt. Übergänge, Lautstärken und Groove-Gefühl sind nicht dabei.', 'One link per piece, because Banana Drum has no set lists. Transitions, volumes and groove feel are not included.') : L('Öffnet sich auf bananadrum.net und lässt sich auch hier wieder einfügen. Lautstärken und Groove-Gefühl sind nicht dabei.', 'Opens on bananadrum.net and can be pasted back in here. Volumes and groove feel are not included.')) + (ext.length ? `</p><p class="note">${L('Nicht enthalten, weil Banana Drum sie nicht kennt: ', 'Left out because Banana Drum does not have them: ')}${ext.map(nameOf).map(esc).join(', ')}` : ''), banana, 'banana');
+  if (many()) return shareSet();
+  const q = currentQuery(), ext = extTracks(song), own = embedded ? q.slice(1) : BASE.href + q;
+  const banana = bananaLink(song);
+  const part = (h, p, link, k) => `<h3>${h}</h3><p>${p}</p><div class="link" id="l-${k}">${esc(link)}</div><div class="acts"><button class="tb fill" data-c="${k}">${icon('copy')}${L('Kopieren', 'Copy')}</button>${navigator.share && !embedded ? `<button class="tb line" data-sh="${k}">${icon('share')}${L('Senden', 'Send')}</button>` : ''}${k === 'banana' ? `<a class="tb line" href="${esc(link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${L('In Banana Drum öffnen', 'Open in Banana Drum')}</a>` : ''}</div>`;
+  const a = part('Banana Drum', (L('Öffnet sich auf bananadrum.net und lässt sich auch hier wieder einfügen. Lautstärken und Groove-Gefühl sind nicht dabei.', 'Opens on bananadrum.net and can be pasted back in here. Volumes and groove feel are not included.')) + (ext.length ? `</p><p class="note">${L('Nicht enthalten, weil Banana Drum sie nicht kennt: ', 'Left out because Banana Drum does not have them: ')}${ext.map(nameOf).map(esc).join(', ')}` : ''), banana, 'banana');
   const b = embedded ? part(L('Baque-Code', 'Baque code'), L('Enthält alles, auch Lautstärken, Groove und Zusatzinstrumente. In Baque unter „Link öffnen“ einfügen.', 'Contains everything, including volumes, groove and extra instruments. Paste it into “Open link” in Baque.'), own, 'own')
-    : part('Baque', many() ? L('Der ganze Auftritt mit allen Stücken und Übergängen. Alles steckt im Link selbst.', 'The whole set with all pieces and transitions. Everything is inside the link itself.') : L('Enthält alles, auch Lautstärken, Groove und Zusatzinstrumente. Alles steckt im Link selbst.', 'Contains everything, including volumes, groove and extra instruments. Everything is inside the link itself.'), own, 'own');
+    : part('Baque', L('Enthält alles, auch Lautstärken, Groove und Zusatzinstrumente. Alles steckt im Link selbst.', 'Contains everything, including volumes, groove and extra instruments. Everything is inside the link itself.'), own, 'own');
   dialog(`<h2>${L('Beat teilen', 'Share this beat')}</h2>${embedded ? a + b : b + a}<h3>${L('Als Datei', 'As a file')}</h3><div class="acts">${fileButtons()}</div>`, d => {
     d.onclick = async e => {
       const c = e.target.closest('[data-c]'), s = e.target.closest('[data-sh]'), f = e.target.closest('[data-f]');
@@ -961,7 +986,7 @@ function shareDialog() {
         if (ok) { box.classList.remove('flash'); box.offsetWidth; box.classList.add('flash'); } else getSelection().selectAllChildren(box);
         toast(ok ? L('Link kopiert', 'Link copied') : L('Kopieren wurde blockiert. Der Link ist markiert, kopiere ihn von Hand.', 'Copying was blocked. The link is selected, copy it by hand.'));
       }
-      if (s) navigator.share({ ...(s.dataset.sh === 'own' ? { url: own } : many() ? { text: banana } : { url: banana }), title: song.title || 'Beat' }).catch(() => {});
+      if (s) navigator.share({ ...(s.dataset.sh === 'own' ? { url: own } : { url: banana }), title: song.title || 'Beat' }).catch(() => {});
       if (f) exportDialog(f.dataset.f);
     };
   });
