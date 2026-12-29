@@ -1,0 +1,1 @@
+{ "name": "Baque", "short_name": "Baque", "start_url": "./", "display": "standalone", "background_color": "#111210", "theme_color": "#111210", "icons": [{ "src": "img/logo.svg", "sizes": "any", "type": "image/svg+xml" }] }

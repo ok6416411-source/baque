@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Baque samba sequencer</title>
+<meta name="claude:search" content="A step sequencer for samba bands. Build beats on a grid with agogô, chocalho, tamborim, repinique, caixa, timbau, surdos and more, using recorded samples. Opens Banana Drum links and creates them. Supports polyrhythms, copy and paste, mixer, swing, metronome, MP3, WAV, MIDI, PDF and JPG export and printing. Styled for the samba group Banda Animada de Samba in Chemnitz, with easy grooves for beginners. Black, green and rainbow interface in German and English. Similar to Banana Drum.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Samba-Beats bauen, üben und teilen, angepasst für die Banda Animada de Samba in Chemnitz. Öffnet Banana-Drum-Links.">
+<meta name="theme-color" content="#111210">
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <img class="logo" src="img/logo.svg" alt="Baque" width="36" height="36">
+    <div class="band">Beats für die<small>Banda ANIMADA</small></div>
+    <input id="title" maxlength="200" autocomplete="off" spellcheck="false">
+    <nav id="nav"></nav>
+  </header>
+  <div id="plan"></div>
+  <div id="transport"></div>
+  <main id="grid" tabindex="0"><div id="rows"></div></main>
+  <footer id="foot"></footer>
+</div>
+<div id="count" aria-hidden="true" hidden></div>
+<div id="toast" popover="manual" role="status"></div>
+<div id="loading"><img src="img/logo.svg" alt="" width="72" height="72"><p id="loadmsg">Instrumente werden geladen</p><progress id="loadbar" max="1" value="0"></progress></div>
+<noscript>Baque braucht JavaScript. / Baque needs JavaScript.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
