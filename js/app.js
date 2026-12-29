@@ -256,11 +256,29 @@ function drawStrip() {
     const gap = i < items.length - 1 && !items[i + 1].trans && !it.trans ? `<button class="gp" data-gap="${i}" title="${L('Übergang wählen', 'Choose the transition')}" aria-label="${L('Übergang', 'Transition')}: ${gapText(it.gap)}">${icon(gapIcon(it.gap))}${it.gap.k === 'pause' ? `<span>${it.gap.s} s</span>` : ''}</button>` : '';
     return `<div class="pc ${it.trans ? 'tr' : ''}" data-pc="${i}" aria-current="${i === plan.at}"><i class="done"></i><button data-go="${i}">${it.trans ? icon('fill') : `<b>${numberOf(i)}</b>`}<span class="t">${esc(nameAt(i))}</span><small>${it.reps > 1 ? `${it.reps}× · ` : ''}${secsText(P.pieceSecs(it))}</small></button><button class="mo" data-pm="${i}" aria-label="${esc(nameAt(i))}: ${L('Menü', 'menu')}">${icon('more')}</button></div>${gap}`;
   }).join('');
-  box.innerHTML = `<div class="pcs">${chips}<button class="tb line add" data-do="addpiece">${icon('plus')}${L('Nächstes Stück', 'Next piece')}</button></div>
+  const arrow = (d, ic, t) => `<button class="pg" data-pg="${d}" hidden aria-label="${t}" title="${t}">${icon(ic)}</button>`;
+  box.innerHTML = `${arrow(-1, 'left', L('Frühere Stücke', 'Earlier pieces'))}<div class="pcs">${chips}<button class="tb line add" data-do="addpiece">${icon('plus')}${L('Nächstes Stück', 'Next piece')}</button></div>${arrow(1, 'right', L('Spätere Stücke', 'Later pieces'))}
     ${many() ? `<div class="sum"><button class="tb sunny" data-do="playall" aria-label="${L('Ganzen Auftritt abspielen oder stoppen', 'Play or stop the whole set')}" title="${L('Alles ab dem gewählten Stück spielen (Umschalt + Leertaste)', 'Play everything from the chosen piece (Shift + Space)')}"></button><button class="tb line" data-do="plan">${icon('list')}<span class="hide-s">${L('Auftrittsplan', 'Set list')}</span><output id="total">${totalText(P.planSecs(items))}</output></button></div>` : ''}`;
-  box.querySelector('.pcs').scrollLeft = x;
-  drawPlayAll();
+  const pcs = box.querySelector('.pcs');
+  pageStrip(); pcs.scrollLeft = x; drawPlayAll();
+  pcs.onscroll = stripEnds; stripEnds();
 }
+// Arrows appear as soon as the pieces no longer fit side by side.
+function pageStrip() {
+  const pcs = $('#plan .pcs'), pg = document.querySelectorAll('#plan .pg'), x = pcs?.scrollLeft; if (!pcs) return;
+  pg.forEach(b => { b.hidden = true; });
+  const more = pcs.scrollWidth > pcs.clientWidth + 1;
+  pg.forEach(b => { b.hidden = !more; });
+  pcs.scrollLeft = x; stripEnds();
+}
+function stripEnds() {
+  const pcs = $('#plan .pcs'), [a, b] = document.querySelectorAll('#plan .pg');
+  a.disabled = pcs.scrollLeft < 2; b.disabled = pcs.scrollLeft > pcs.scrollWidth - pcs.clientWidth - 2;
+}
+$('#plan').addEventListener('wheel', e => {
+  const pcs = $('#plan .pcs'); if (!pcs || pcs.scrollWidth <= pcs.clientWidth + 1 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  e.preventDefault(); pcs.scrollLeft += e.deltaMode ? e.deltaY * 30 : e.deltaY;
+}, { passive: false });
 function drawPlayAll() { const b = $('#plan [data-do=playall]'); if (b) b.innerHTML = player.show ? `${icon('stop')}<span class="hide-s">${L('Stopp', 'Stop')}</span>` : `${icon('play')}<span class="hide-s">${L('Auftritt', 'Play set')}</span>`; }
 // Behind the last bar: what comes next.
 function drawNext() {
@@ -944,6 +962,8 @@ function importDialog(text = '', add = false) {
   });
 }
 
+// What lands in a chat: the title, and the link below it.
+const message = (title, link) => title ? `${title}\n\n${link}` : link;
 // A set list: one short row per piece, below that one link for everything.
 function shareSet() {
   const full = q => embedded ? q.slice(1) : BASE.href + q, whole = full(currentQuery()), kind = embedded ? L('Baque-Code', 'Baque code') : 'Baque';
@@ -958,12 +978,12 @@ function shareSet() {
     d.onclick = async e => {
       const c = e.target.closest('[data-c]'), f = e.target.closest('[data-f]'), box = d.querySelector('#l-any');
       if (c) {
-        const one = c.dataset.one && plan.items[c.dataset.one].song, link = !one ? whole : c.dataset.c === 'own' ? full(ownQuery(one)) : bananaLink(one), ok = await copyText(link);
+        const one = c.dataset.one && plan.items[c.dataset.one].song, link = !one ? whole : c.dataset.c === 'own' ? full(ownQuery(one)) : bananaLink(one), ok = await copyText(message(one ? one.title : plan.title || L('Auftritt', 'Set'), link));
         copied(c, ok); box.hidden = ok;
         if (!ok) { box.textContent = link; getSelection().selectAllChildren(box); }
         toast(!ok ? L('Kopieren wurde blockiert. Der Link ist markiert, kopiere ihn von Hand.', 'Copying was blocked. The link is selected, copy it by hand.') : one ? L(`Link zu „${nameAt(+c.dataset.one)}“ kopiert`, `Link to “${nameAt(+c.dataset.one)}” copied`) : L('Link zum ganzen Auftritt kopiert', 'Link to the whole set copied'));
       }
-      if (e.target.closest('[data-sh]')) navigator.share({ url: whole, title: plan.title || L('Auftritt', 'Set') }).catch(() => {});
+      if (e.target.closest('[data-sh]')) navigator.share({ text: message(plan.title || L('Auftritt', 'Set'), whole) }).catch(() => {});
       if (f) exportDialog(f.dataset.f);
     };
   });
@@ -980,13 +1000,13 @@ function shareDialog() {
     d.onclick = async e => {
       const c = e.target.closest('[data-c]'), s = e.target.closest('[data-sh]'), f = e.target.closest('[data-f]');
       if (c) {
-        const ok = await copyText(c.dataset.c === 'own' ? own : banana);
+        const ok = await copyText(message(song.title, c.dataset.c === 'own' ? own : banana));
         copied(c, ok);
         const box = d.querySelector(`#l-${c.dataset.c}`);
         if (ok) { box.classList.remove('flash'); box.offsetWidth; box.classList.add('flash'); } else getSelection().selectAllChildren(box);
         toast(ok ? L('Link kopiert', 'Link copied') : L('Kopieren wurde blockiert. Der Link ist markiert, kopiere ihn von Hand.', 'Copying was blocked. The link is selected, copy it by hand.'));
       }
-      if (s) navigator.share({ ...(s.dataset.sh === 'own' ? { url: own } : { url: banana }), title: song.title || 'Beat' }).catch(() => {});
+      if (s) navigator.share({ text: message(song.title, s.dataset.sh === 'own' ? own : banana) }).catch(() => {});
       if (f) exportDialog(f.dataset.f);
     };
   });
@@ -1098,7 +1118,7 @@ function libDialog(add = libAdd) {  // add: what is chosen joins the set list in
       else if (k === 'copy') { saveNow(); lid = null; const more = t => t ? t + L(' (Kopie)', ' (copy)') : ''; if (many()) plan.title = more(plan.title || L('Auftritt', 'Set')); else song.title = more(song.title); keepPlan(); draw(); libDialog(); }
       else if (k === 'login') accountDialog();
       else if (k === 'new') { openSong(M.newSong()); closeDialog(); }
-      else if (k === 'links') { const ok = await copyText(l.map(x => (!x.plan && x.song.title ? x.song.title + '\n' : '') + (x.plan || extTracks(x.song).length ? (embedded ? x.q.slice(1) : BASE.href + x.q) : bananaLink(x.song))).join('\n\n')); copied(e.target.closest('[data-k]'), ok); toast(ok ? L('Links kopiert', 'Links copied') : L('Kopieren wurde blockiert', 'Copying was blocked')); }
+      else if (k === 'links') { const ok = await copyText(l.map(x => message(x.plan ? x.plan.title || L('Auftritt', 'Set') : x.song.title, x.plan || extTracks(x.song).length ? (embedded ? x.q.slice(1) : BASE.href + x.q) : bananaLink(x.song))).join('\n\n\n')); copied(e.target.closest('[data-k]'), ok); toast(ok ? L('Links kopiert', 'Links copied') : L('Kopieren wurde blockiert', 'Copying was blocked')); }
       else if (g('del') !== undefined) { const x = l[g('del')]; lib.remove(x.id); if (lid === x.id) lid = null; libDialog(); }
       else if (g('n') !== undefined) { const x = l[g('n')]; closeDialog(); if (adding) addPieces(x.plan?.items || [P.item(x.song)]); else openPlan(x.plan || P.newPlan(x.song), x.id); }
       else if (g('p') !== undefined) { const x = PRESETS[g('p')].make(); closeDialog(); if (adding) addPieces([P.item(x)]); else openSong(x); }
@@ -1178,6 +1198,7 @@ document.addEventListener('click', e => {
   if (d.go) return +d.go === plan.at && el.closest('.pc') ? pieceMenu(el, plan.at) : visit(+d.go);
   if (d.pm) return pieceMenu(el, +d.pm);
   if (d.gap) return gapMenu(el, +d.gap);
+  if (d.pg) { const p = $('#plan .pcs'); return p.scrollBy({ left: d.pg * Math.max(220, p.clientWidth * 0.8), behavior: 'smooth' }); }
   if (d.tool) return setTool(d.tool);
   if (d.brush) { const t = song.tracks[brushRow]; brush[t.inst] = d.brush; player.preview(t, d.brush); return drawFoot(); }
   if (d.step) { const [id, x] = d.step.split(':'); return setters[id][0](setters[id][1]() + +x); }
@@ -1280,7 +1301,7 @@ setPlan(...firstPlan());
 build();
 lib.sync();
 requestAnimationFrame(frame);
-addEventListener('resize', () => { drawRows(); drawNext(); });
+addEventListener('resize', () => { drawRows(); drawNext(); pageStrip(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && player.playing) player.wake(); });
 $('#loadmsg').textContent = L('Instrumente werden geladen', 'Loading instruments');
 loadSamples(player.ctx, BASE, v => { $('#loadbar').value = v; }).then(failed => {

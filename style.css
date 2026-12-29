@@ -45,6 +45,8 @@ nav { display: flex; gap: 6px; flex: none }
 #plan { display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: var(--bg); border-bottom: 1px solid var(--line) }
 .pcs { flex: 1; display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 3px }
 .pcs::-webkit-scrollbar { display: none }
+.pg { flex: none; width: 36px; height: 44px; display: grid; place-items: center; border-radius: 9px; background: var(--odd) }
+.pg[hidden] { display: none } .pg:disabled { opacity: .3 }
 .pc { position: relative; flex: none; display: flex; align-items: center; height: 44px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); overflow: hidden }
 .pc > button:nth-child(2) { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 2px 0 12px; font-weight: 600; white-space: nowrap; position: relative }
 .pc .t { max-width: 190px; overflow: hidden; text-overflow: ellipsis }
@@ -263,3 +265,4 @@ dialog form label.mi input { width: 18px; height: 18px; min-height: 0; flex: non
 .shl > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line) }
 .shl span { flex: 1 1 160px; font-weight: 600; overflow-wrap: anywhere }
 @media (max-width: 560px) { .shl span { flex-basis: 100% } }
+@media (max-width: 560px) { .pg { width: 28px; height: 40px } }

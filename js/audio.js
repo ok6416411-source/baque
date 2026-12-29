@@ -113,7 +113,7 @@ export function playStroke(g, track, sid, when, human = 0) {
   const at = Math.max(g.ctx.currentTime, when + r() * 0.012 * h);
   const src = g.ctx.createBufferSource(), amp = g.ctx.createGain();
   src.buffer = s.buf;
-  amp.gain.value = 1 + r() * 0.28 * h;
+  amp.gain.value = (stroke.gain || 1) * (1 + r() * 0.28 * h);
   src.connect(amp).connect(g.strip(track.id).input);
   // Surdos and other ringing instruments are damped by the next stroke, like a hand on the skin.
   if (stroke.mute) for (const v of g.voices) {

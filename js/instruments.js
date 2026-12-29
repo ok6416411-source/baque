@@ -7,6 +7,7 @@ const surdo = (id, order, de, en, key, choke) => ({
     { id: '2', files: [`${key}_Surdo_Muted`], sym: 'dot', de: 'gedämpft', en: 'muted', mute: true },
   ],
 });
+// gain: louder than the recording. The quiet tamborim is 21 dB below its accent and got lost in the group.
 const st = (id, files, sym, de, en, more) => ({ id, files: [].concat(files), sym, de, en, ...more });
 
 export const INSTRUMENTS = [
@@ -18,7 +19,7 @@ export const INSTRUMENTS = [
   { id: '1', order: 2, de: 'Chocalho', en: 'Chocalho', icon: 'chocalho', color: 'yellow', midi: [70, 70], strokes: [
     st('1', 'Chocalho_Accent', 'X', 'Akzent', 'accent'), st('2', 'Chocalho_Ghost', 'x', 'leise', 'ghost')] },
   { id: '2', order: 3, de: 'Tamborim', en: 'Tamborim', icon: 'tamborim', color: 'orange', midi: [76, 77], strokes: [
-    st('1', 'Tamborim_Accent', 'X', 'Akzent', 'accent'), st('2', 'Tamborim_Ghost', 'x', 'leise', 'ghost')] },
+    st('1', 'Tamborim_Accent', 'X', 'Akzent', 'accent'), st('2', 'Tamborim_Ghost', 'x', 'leise', 'ghost', { gain: 2.8 })] },
   { id: '3', order: 4, de: 'Repinique', en: 'Repinique', icon: 'rep-with-stick', color: 'orange', midi: [60, 60, 65, 37, 65, 61, 62], strokes: [
     st('1', 'Repanique_Center', 'X', 'Mitte', 'center'), st('2', 'Repanique_Edge', 'x', 'Rand', 'edge'),
     st('3', 'Repanique_Rimshot', 'rise', 'Rimshot', 'rimshot'), st('4', 'Repanique_Rim', 'rim', 'Rim', 'rim'),
