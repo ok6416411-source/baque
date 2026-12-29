@@ -108,7 +108,15 @@ nav { display: flex; gap: 6px; flex: none }
 .head .pic { width: 42px; height: 42px; border-radius: 9px; background: var(--c); display: grid; place-items: center; flex: none; padding: 0 }
 .pic img { width: 34px; height: 34px; display: block; pointer-events: none }
 .head .nm { flex: 1; font-weight: 600; font-size: 15px; hyphens: auto; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-align: left }
-.row.off .lane, .row.off .nm { opacity: .38 }
+.row.off:not(.mine) .lane, .row.off:not(.mine) .nm { opacity: .38 }
+.row.mine { height: calc(var(--h) * 1.7); box-shadow: inset 0 0 0 100vmax light-dark(#e6f4ea, #1c3325) }
+.row.mine .head { background: light-dark(#d2ecd9, #24452f); box-shadow: inset 5px 0 var(--green) }
+.row.mine .nm { font-size: 17px; font-weight: 700 }
+.row.mine .c svg { width: min(36px, 90%); height: 36px }
+.row.small { height: calc(var(--h) * .72) }
+.row.small .pic { width: 32px; height: 32px } .row.small .pic img { width: 26px; height: 26px }
+.row.small .sm { height: 28px } .row.small .more { height: 32px } .row.small .nm { font-size: 14px; line-height: 1.05 }
+.row.small .c { top: 3px; bottom: 3px } .row.small .c.p { top: 12px } .row.small .c svg { height: 20px }
 .sm { width: 30px; height: 30px; border-radius: 8px; font-weight: 700; font-size: 14px; background: var(--odd); flex: none }
 .sm:hover { background: var(--even) }
 .sm.s[aria-pressed=true] { background: var(--sun); color: var(--sun-ink) }
@@ -261,9 +269,10 @@ dialog form label.mi input { width: 18px; height: 18px; min-height: 0; flex: non
 
 .tb.banana, .tb.rainbow { color: #10201b }
 .tb.banana { background: #ffd91a }
-.tb.rainbow { background: linear-gradient(95deg, #ff9a8f, #ffc04d, #ffe94d, #86e08f, #74ccff, #cba3ff) }
+.tb.rainbow { background: var(--rainbow); color: #fff; text-shadow: 0 0 2px #111, 0 0 2px #111, 0 0 3px #111, 0 0 4px #111, 0 1px 2px #111 }
+.tb.rainbow svg { filter: drop-shadow(0 0 1px #111) drop-shadow(0 0 1px #111) }
 .tb.banana:hover, .tb.rainbow:hover { filter: brightness(1.07) }
-.tb.okay { background: var(--green); border-color: var(--green); color: #fff }
+.tb.okay { text-shadow: none; background: var(--green); border-color: var(--green); color: #fff }
 @keyframes flash { from { background: light-dark(#bfe6c9, #2d6b42) } }
 .link.flash { animation: flash 1.2s ease-out }
 .shl > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line) }

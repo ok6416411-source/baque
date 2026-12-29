@@ -358,7 +358,7 @@ function drawRows() {
   if (!song.tracks.length) {
     empty.innerHTML = `<h2>${L('Noch keine Instrumente', 'No instruments yet')}</h2><p>${L('Füge ein Instrument hinzu, starte mit einem fertigen Groove oder füge einen Banana-Drum-Link ein.', 'Add an instrument, start from a ready-made groove or paste a Banana Drum link.')}</p><div class="acts"><button class="tb fill" data-do="add">${icon('plus')}${L('Instrument', 'Instrument')}</button><button class="tb line" data-do="lib">${icon('book')}${L('Grooves', 'Grooves')}</button><button class="tb line" data-do="import">${icon('open')}${L('Link öffnen', 'Open link')}</button></div>`;
   }
-  const seen = new Set();
+  const seen = new Set(), focus = song.tracks.some(t => t.inst === mine);
   let prev = ruler;
   order = song.tracks.map((t, r) => {
     seen.add(t.id);
@@ -371,6 +371,7 @@ function drawRows() {
     }
     const c = colorOf(r);
     row.el.style.setProperty('--c', c);
+    row.el.classList.toggle('mine', t.inst === mine); row.el.classList.toggle('small', focus && t.inst !== mine);
     row.el.classList.toggle('off', solo ? !t.solo : t.mute);
     const hk = JSON.stringify([t.mute, t.solo, lang, r]);
     if (row.hk !== hk) {
@@ -719,12 +720,20 @@ function barMenu(el, b) {
     ['trash', L('Takt löschen', 'Delete bar'), () => edit(x => M.deleteBars(x, b)), { bad: true, off: song.length < 2 }],
   ], `${L('Takt', 'Bar')} ${b + 1}`);
 }
+// "My instrument" belongs to the person, not to the beat: it stays in this browser and in no link.
+let mine = store.get('baque.mine') || '';
+function setMine(t) {
+  mine = mine === t.inst ? '' : t.inst; store.set('baque.mine', mine); draw();
+  if (!mine) return;
+  order.find(o => o.el.classList.contains('mine'))?.el.scrollIntoView({ block: 'nearest' });
+  toast(L(`${nameOf(t)} ist jetzt groß, in jedem Stück. Mit M stumm schalten und selbst dazu spielen.`, `${nameOf(t)} is now large, in every piece. Mute it with M and play along yourself.`));
+}
 function trackMenu(el, r) {
   const t = song.tracks[r], id = t.id, find = () => song.tracks.find(x => x.id === id);
   pop(el, `<h3>${esc(nameOf(t))}</h3>
     <label class="sl">${L('Lautstärke', 'Volume')}<output>${t.vol} %</output><input type="range" min="0" max="150" value="${t.vol}" data-m="vol"></label>
     <label class="sl">${L('Links / rechts', 'Left / right')}<output>${t.pan}</output><input type="range" min="-100" max="100" value="${t.pan}" data-m="pan"></label><hr>
-    ${[['sound', 'Anhören', 'Listen', 'hear'], ['dup', 'Instrument verdoppeln', 'Duplicate instrument', 'dup'], ['clear', 'Reihe leeren', 'Clear row', 'clear'], ['trash', 'Instrument entfernen', 'Remove instrument', 'del']].map(([i, de, en, a]) => `<button class="mi ${a === 'del' ? 'bad' : ''}" data-a="${a}">${icon(i)}<span>${L(de, en)}</span></button>`).join('')}`, p => {
+    ${[t.inst === mine ? ['user', 'Nicht mehr mein Instrument', 'No longer my instrument', 'mine'] : ['user', 'Mein Instrument: groß zeigen', 'My instrument: show it large', 'mine'], ['sound', 'Anhören', 'Listen', 'hear'], ['dup', 'Instrument verdoppeln', 'Duplicate instrument', 'dup'], ['clear', 'Reihe leeren', 'Clear row', 'clear'], ['trash', 'Instrument entfernen', 'Remove instrument', 'del']].map(([i, de, en, a]) => `<button class="mi ${a === 'del' ? 'bad' : ''}" data-a="${a}">${icon(i)}<span>${L(de, en)}</span></button>`).join('')}`, p => {
     p.oninput = e => { const k = e.target.dataset.m; let v = +e.target.value; if (k === 'pan' && Math.abs(v) < 8) v = 0; e.target.previousElementSibling.textContent = k === 'vol' ? v + ' %' : v; edit(() => { find()[k] = v; }, k + id); };
     p.ondblclick = e => { const k = e.target.dataset.m; if (k) { e.target.value = k === 'vol' ? 100 : 0; e.target.dispatchEvent(new Event('input', { bubbles: true })); } };
     let k = 0;
@@ -732,6 +741,7 @@ function trackMenu(el, r) {
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
       if (a === 'hear') { const st = byId[t.inst].strokes; player.preview(t, st[k++ % st.length].id); return; }
       closePop();
+      if (a === 'mine') setMine(find());
       if (a === 'dup') edit(s => { const c = JSON.parse(JSON.stringify(find())); c.id = M.newId(); s.tracks.splice(s.tracks.indexOf(find()) + 1, 0, c); });
       if (a === 'clear') edit(() => clearTrack(find()));
       if (a === 'del') edit(s => { s.tracks = s.tracks.filter(x => x.id !== id); });
